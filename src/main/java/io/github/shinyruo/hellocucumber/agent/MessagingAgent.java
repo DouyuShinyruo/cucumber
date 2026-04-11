@@ -1,8 +1,18 @@
 package io.github.shinyruo.hellocucumber.agent;
 
+import java.util.List;
+
 public interface MessagingAgent extends Agent {
 
-    public void sendMessage(String message);
+    void sendMessage(String message);
 
-    public String receiveMessage();
+    String receiveMessage();
+
+    default void sendMessages(List<String> messages) {
+        messages.forEach(this::sendMessage);
+    }
+
+    default List<String> receiveMessages() {
+        return List.of(receiveMessage());
+    }
 }

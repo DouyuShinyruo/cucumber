@@ -18,6 +18,10 @@ public class KubernetesAgent extends AbstractAgent {
 
     public KubernetesAgent(String agentName, Properties properties) {
         super(agentName, properties);
+        String kubeconfig = properties.getProperty("kubeconfig", null);
+        if (kubeconfig != null && !kubeconfig.isBlank()) {
+            System.setProperty("kubeconfig", kubeconfig);
+        }
         this.client = new KubernetesClientBuilder().build();
     }
 
@@ -63,4 +67,15 @@ public class KubernetesAgent extends AbstractAgent {
         client.pods().inNamespace(namespace).withName(podName).delete();
     }
 
+    @Override
+    public void cleanup() {
+        try {
+            if (client != null) {
+                client.close();
+                log.info("Kubernetes client closed for agent: {}", getAgentName());
+            }
+        } catch (Exception e) {
+            log.error("Error closing Kubernetes client for agent: {}", getAgentName(), e);
+        }
+    }
 }

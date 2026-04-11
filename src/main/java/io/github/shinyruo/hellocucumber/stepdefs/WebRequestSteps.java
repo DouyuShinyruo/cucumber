@@ -32,8 +32,7 @@ public class WebRequestSteps extends BaseStepDefinition {
     public void sendRequestTo(String agentName, Method httpMethod, String url) {
         final WebRequestAgent webRequestAgent = (WebRequestAgent) agentManager.getOrCreateAgent(agentName);
         final String processedUrl = scenarioContext.processString(url);
-        webRequestAgent.buildGivenBasicRequest(processedUrl);
-        webRequestAgent.sendRequest(httpMethod);
+        webRequestAgent.sendRequest(httpMethod, processedUrl);
     }
 
     @Then("{word} should receive a response with status code {int}")

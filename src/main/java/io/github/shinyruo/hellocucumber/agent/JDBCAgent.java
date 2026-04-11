@@ -1,12 +1,18 @@
 package io.github.shinyruo.hellocucumber.agent;
 
+import java.sql.ResultSet;
+import java.util.List;
+import java.util.Map;
+
 public interface JDBCAgent extends Agent {
 
-    public void connect();
+    void connect();
 
-    public void disconnect();
+    void disconnect();
 
-    public void executeQuery(String query);
+    ResultSet executeQuery(String query, Object... params);
 
-    public void executeUpdate(String query);
+    int executeUpdate(String query, Object... params);
+
+    List<Map<String, Object>> queryForList(String query, Object... params);
 }

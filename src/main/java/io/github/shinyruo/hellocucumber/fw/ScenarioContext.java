@@ -1,8 +1,7 @@
 package io.github.shinyruo.hellocucumber.fw;
 
 import com.google.inject.Singleton;
-import com.google.inject.servlet.RequestScoped;
-import com.google.inject.servlet.SessionScoped;
+
 import jakarta.inject.Inject;
 
 import java.util.HashMap;

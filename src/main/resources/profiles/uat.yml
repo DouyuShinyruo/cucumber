@@ -2,11 +2,14 @@ seleniumDemoUrl: https://www.selenium.dev/selenium/web/web-form.html
 Agents:
   MySeleniumAgent:
     class: io.github.shinyruo.hellocucumber.agent.selenium.SeleniumAgent
+    browser: chrome
+    headless: "true"
+    windowSize: "1920x1080"
   MyWebRequestAgent:
     class: io.github.shinyruo.hellocucumber.agent.WebRequestAgent
   MyRedisAgent:
     class: io.github.shinyruo.hellocucumber.agent.RedisAgent
-    host: localhost
+    host: uat-redis.internal
     port: 6379
     user: shinyruo
     password: 123456
@@ -14,13 +17,22 @@ Agents:
     class: io.github.shinyruo.hellocucumber.agent.KafkaAgent
     key.serializer: org.apache.kafka.common.serialization.StringSerializer
     value.serializer: org.apache.kafka.common.serialization.StringSerializer
-    bootstrap.servers: localhost:9092
+    bootstrap.servers: uat-kafka.internal:9092
     topic: test.in
     group.id: test
   MyKafkaAgentOut:
     class: io.github.shinyruo.hellocucumber.agent.KafkaAgent
     key.serializer: org.apache.kafka.common.serialization.StringSerializer
     value.serializer: org.apache.kafka.common.serialization.StringSerializer
-    bootstrap.servers: localhost:9092
+    bootstrap.servers: uat-kafka.internal:9092
     topic: test.out
     group.id: test
+  MyMySqlAgent:
+    class: io.github.shinyruo.hellocucumber.agent.MySqlAgent
+    jdbcUrl: jdbc:mysql://uat-mysql.internal:3306/testdb
+    username: app_user
+    password: app_password
+    maximumPoolSize: "20"
+  MyKubernetesAgent:
+    class: io.github.shinyruo.hellocucumber.agent.KubernetesAgent
+    kubeconfig: ""
