@@ -40,6 +40,7 @@ public class WebServer {
         app.get("/api/features", featureService::listFeatures);
         app.get("/api/features/{name}", featureService::getFeature);
         app.get("/api/run/stream", new RunService()::streamRun);
+        app.get("/api/run/status", new RunService()::runStatus);
         app.get("/api/agents", featureService::listAgents);
     }
 }

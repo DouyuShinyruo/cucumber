@@ -1,5 +1,6 @@
 package io.github.shinyruo.hellocucumber.web;
 
+import io.github.shinyruo.hellocucumber.web.dto.AgentDto;
 import io.github.shinyruo.hellocucumber.web.dto.FeatureDto;
 import io.github.shinyruo.hellocucumber.web.dto.ScenarioDto;
 import io.cucumber.core.gherkin.Feature;
@@ -79,8 +80,25 @@ public class FeatureService {
             Map<String, Object> yamlMap = yaml.load(Files.newBufferedReader(profilesFile.toPath()));
             @SuppressWarnings("unchecked")
             Map<String, Object> agents = (Map<String, Object>) yamlMap.get("Agents");
-            List<String> agentNames = new ArrayList<>(agents.keySet());
-            ctx.json(Map.of("agents", agentNames));
+
+            List<AgentDto> agentDtos = new ArrayList<>();
+            for (Map.Entry<String, Object> entry : agents.entrySet()) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> agentConfig = (Map<String, Object>) entry.getValue();
+                AgentDto dto = new AgentDto();
+                dto.setName(entry.getKey());
+                dto.setClassName((String) agentConfig.get("class"));
+
+                Map<String, String> props = new LinkedHashMap<>();
+                for (Map.Entry<String, Object> prop : agentConfig.entrySet()) {
+                    if (!"class".equals(prop.getKey())) {
+                        props.put(prop.getKey(), String.valueOf(prop.getValue()));
+                    }
+                }
+                dto.setProperties(props);
+                agentDtos.add(dto);
+            }
+            ctx.json(Map.of("agents", agentDtos));
         } catch (Exception e) {
             log.error("Failed to list agents", e);
             ctx.status(500).json(Map.of("error", e.getMessage()));

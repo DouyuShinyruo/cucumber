@@ -22,10 +22,11 @@
         .feature-item .name { color: #e0e0e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .feature-item .count { color: #666; font-size: 11px; }
         .agent-item .name { color: #53d8a8; }
+        .agent-item.active { background: #0f3460; border-left: 3px solid #53d8a8; }
         .scenario-section { padding: 12px; }
-        .scenario-block { background: #16213e; border-radius: 6px; padding: 12px; margin-bottom: 8px; border: 1px solid #0f3460; cursor: pointer; transition: border-color 0.15s; }
-        .scenario-block:hover { border-color: #e94560; }
-        .scenario-block.active { border-color: #e94560; }
+        .scenario-block { background: #16213e; border-radius: 6px; padding: 12px; margin-bottom: 8px; border: 1px solid #0f3460; border-left: 3px solid transparent; cursor: pointer; transition: all 0.15s; }
+        .scenario-block:hover { border-left-color: #e94560; background: #1a2744; }
+        .scenario-block.active { border-left-color: #e94560; border-color: #e94560; background: #1a2744; }
         .scenario-name { font-size: 14px; color: #e0e0e0; margin-bottom: 4px; }
         .scenario-meta { font-size: 11px; color: #666; }
         .scenario-meta .tag { background: #0f3460; color: #e94560; padding: 1px 6px; border-radius: 3px; margin-right: 4px; }
@@ -51,6 +52,13 @@
         .scenario-result-header.passed { color: #53d8a8; }
         .error-block { background: #2a1a1a; border: 1px solid #e94560; border-radius: 4px; padding: 8px; margin: 8px 0; color: #e94560; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
         .empty { color: #444; text-align: center; padding: 40px 20px; font-size: 13px; }
+        .loading { color: #666; text-align: center; padding: 40px 20px; font-size: 13px; }
+        .loading::after { content: ''; display: inline-block; width: 12px; height: 12px; border: 2px solid #666; border-top-color: #e94560; border-radius: 50%; animation: spin 0.6s linear infinite; margin-left: 8px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .retry-btn { display: inline-block; margin-top: 8px; padding: 4px 12px; background: #0f3460; color: #e94560; border: 1px solid #e94560; border-radius: 4px; font-size: 12px; cursor: pointer; }
+        .retry-btn:hover { background: #e94560; color: #fff; }
+        .error-block.connection { background: #2a1a1a; border: 1px solid #f0a500; color: #f0a500; }
+        .error-block.connection::before { content: '⚠ '; }
         .divider { padding: 8px 12px; font-size: 11px; color: #444; border-top: 1px solid #0f3460; margin-top: 4px; }
         .gherkin-source { margin: 0 12px 12px; padding: 12px; background: #0d1117; border-radius: 6px; font-size: 12px; line-height: 1.6; overflow-x: auto; cursor: default; }
         .gherkin-source .line { display: block; padding: 0 4px; border-radius: 2px; }
@@ -60,6 +68,14 @@
         .gherkin-source .tag-inline { color: #ffa657; }
         .gherkin-source .str { color: #a5d6ff; }
         .gherkin-source .pipe { color: #484f58; }
+        .agent-detail { padding: 16px; }
+        .agent-detail-name { font-size: 16px; font-weight: bold; color: #e0e0e0; margin-bottom: 8px; }
+        .agent-detail-class { font-size: 12px; color: #888; font-family: monospace; background: #0d1117; padding: 8px 12px; border-radius: 4px; margin-bottom: 16px; word-break: break-all; }
+        .agent-detail-props { border-top: 1px solid #0f3460; padding-top: 12px; }
+        .prop-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1a1a2e; font-size: 13px; }
+        .prop-key { color: #53d8a8; font-family: monospace; }
+        .prop-val { color: #e0e0e0; font-family: monospace; text-align: right; max-width: 60%; word-break: break-all; }
+        .agent-detail-empty { color: #555; font-size: 12px; margin-top: 8px; }
     </style>
 </head>
 <body>

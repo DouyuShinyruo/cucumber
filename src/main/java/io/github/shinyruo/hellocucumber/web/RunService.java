@@ -2,6 +2,8 @@ package io.github.shinyruo.hellocucumber.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.core.cli.Main;
+
+import java.util.Map;
 import io.github.shinyruo.hellocucumber.web.dto.StepResultDto;
 import io.javalin.http.Context;
 import lombok.extern.log4j.Log4j2;
@@ -18,6 +20,14 @@ public class RunService {
     private static volatile boolean running = false;
     private static final ObjectMapper mapper = new ObjectMapper();
     private static final ExecutorService executor = Executors.newCachedThreadPool();
+
+    public static boolean isRunning() {
+        return running;
+    }
+
+    public void runStatus(Context ctx) {
+        ctx.json(Map.of("running", running));
+    }
 
     public void streamRun(Context ctx) {
         String featureName = ctx.queryParam("feature");
