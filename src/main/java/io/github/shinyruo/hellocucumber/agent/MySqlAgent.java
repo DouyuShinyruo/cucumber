@@ -13,6 +13,7 @@ import java.util.*;
 public class MySqlAgent extends AbstractAgent implements JDBCAgent {
 
     private HikariDataSource dataSource;
+    private Connection transactionConnection;
 
     public MySqlAgent(String agentName, Properties properties) {
         super(agentName, properties);
@@ -41,6 +42,10 @@ public class MySqlAgent extends AbstractAgent implements JDBCAgent {
 
     @Override
     public void disconnect() {
+        if (transactionConnection != null) {
+            try { transactionConnection.close(); } catch (Exception ignored) {}
+            transactionConnection = null;
+        }
         if (dataSource != null) {
             dataSource.close();
             dataSource = null;
@@ -49,12 +54,66 @@ public class MySqlAgent extends AbstractAgent implements JDBCAgent {
     }
 
     @Override
+    public void beginTransaction() {
+        try {
+            if (transactionConnection == null || transactionConnection.isClosed()) {
+                transactionConnection = dataSource.getConnection();
+            }
+            transactionConnection.setAutoCommit(false);
+            log.info("MySqlAgent {} transaction started", getAgentName());
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to begin transaction", e);
+        }
+    }
+
+    @Override
+    public void commitTransaction() {
+        try {
+            if (transactionConnection != null) {
+                transactionConnection.commit();
+                transactionConnection.setAutoCommit(true);
+                transactionConnection.close();
+                transactionConnection = null;
+                log.info("MySqlAgent {} transaction committed", getAgentName());
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to commit transaction", e);
+        }
+    }
+
+    @Override
+    public void rollbackTransaction() {
+        try {
+            if (transactionConnection != null) {
+                transactionConnection.rollback();
+                transactionConnection.setAutoCommit(true);
+                transactionConnection.close();
+                transactionConnection = null;
+                log.info("MySqlAgent {} transaction rolled back", getAgentName());
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to rollback transaction", e);
+        }
+    }
+
+    private Connection getConnection() throws SQLException {
+        if (transactionConnection != null && !transactionConnection.isClosed()) {
+            return transactionConnection;
+        }
+        return dataSource.getConnection();
+    }
+
+    private void prepareStatement(PreparedStatement ps, Object... params) throws SQLException {
+        for (int i = 0; i < params.length; i++) {
+            ps.setObject(i + 1, params[i]);
+        }
+    }
+
+    @Override
     public ResultSet executeQuery(String query, Object... params) {
         try {
-            PreparedStatement ps = dataSource.getConnection().prepareStatement(query);
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
+            PreparedStatement ps = getConnection().prepareStatement(query);
+            prepareStatement(ps, params);
             return ps.executeQuery();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to execute query: " + query, e);
@@ -63,11 +122,9 @@ public class MySqlAgent extends AbstractAgent implements JDBCAgent {
 
     @Override
     public int executeUpdate(String query, Object... params) {
-        try (Connection conn = dataSource.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(query)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
+            prepareStatement(ps, params);
             return ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to execute update: " + query, e);
@@ -76,11 +133,9 @@ public class MySqlAgent extends AbstractAgent implements JDBCAgent {
 
     @Override
     public List<Map<String, Object>> queryForList(String query, Object... params) {
-        try (Connection conn = dataSource.getConnection();
+        try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(query)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setObject(i + 1, params[i]);
-            }
+            prepareStatement(ps, params);
             ResultSet rs = ps.executeQuery();
             ResultSetMetaData metaData = rs.getMetaData();
             int columnCount = metaData.getColumnCount();
@@ -95,6 +150,22 @@ public class MySqlAgent extends AbstractAgent implements JDBCAgent {
             return results;
         } catch (SQLException e) {
             throw new RuntimeException("Failed to execute queryForList: " + query, e);
+        }
+    }
+
+    @Override
+    public int[] executeBatch(String query, List<Object[]> paramsList) {
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(query)) {
+            for (Object[] params : paramsList) {
+                prepareStatement(ps, params);
+                ps.addBatch();
+            }
+            int[] results = ps.executeBatch();
+            log.info("MySqlAgent {} batch executed {} statements", getAgentName(), results.length);
+            return results;
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to execute batch: " + query, e);
         }
     }
 

@@ -2,13 +2,14 @@ package io.github.shinyruo.hellocucumber.stepdefs;
 
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
 import io.github.shinyruo.hellocucumber.agent.MongoAgent;
 import io.github.shinyruo.hellocucumber.stepdefs.common.BaseStepDefinition;
 import lombok.extern.log4j.Log4j2;
 
-import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertNotNull;
-import static org.testng.Assert.assertTrue;
+import java.util.List;
+
+import static org.testng.Assert.*;
 
 @Log4j2
 public class MongoSteps extends BaseStepDefinition {
@@ -59,5 +60,63 @@ public class MongoSteps extends BaseStepDefinition {
         long deletedCount = agent.deleteOne(dbName, collectionName, jsonFilter);
         scenarioContext.setContext("lastDeletedCount", deletedCount);
         log.info("Agent {} deleted {} document(s) from {}.{} matching filter: {}", agentName, deletedCount, dbName, collectionName, jsonFilter);
+    }
+
+    // --- Update Operations ---
+
+    @When("{word} updates document in collection {string} in database {string} matching {string} with {string}")
+    public void updateDocument(String agentName, String collectionName, String dbName, String jsonFilter, String jsonUpdate) {
+        MongoAgent agent = (MongoAgent) agentManager.getOrCreateAgent(agentName);
+        long modifiedCount = agent.updateOne(dbName, collectionName, jsonFilter, jsonUpdate);
+        scenarioContext.setContext("lastModifiedCount", modifiedCount);
+        log.info("Agent {} updated {} document(s) in {}.{} matching filter: {}", agentName, modifiedCount, dbName, collectionName, jsonFilter);
+    }
+
+    @Then("{word} should have modified {int} documents")
+    public void shouldHaveModifiedDocuments(String agentName, int expectedCount) {
+        Long modifiedCount = (Long) scenarioContext.getContext("lastModifiedCount");
+        assertNotNull(modifiedCount, "No update was performed");
+        assertEquals(modifiedCount.longValue(), expectedCount,
+                "Expected " + expectedCount + " modified documents, but was " + modifiedCount);
+        log.info("Agent {} modified {} documents", agentName, modifiedCount);
+    }
+
+    // --- Aggregation ---
+
+    @When("{word} performs aggregation on collection {string} in database {string} with pipeline:")
+    public void aggregate(String agentName, String collectionName, String dbName, String pipelineJson) {
+        MongoAgent agent = (MongoAgent) agentManager.getOrCreateAgent(agentName);
+        List<String> results = agent.aggregate(dbName, collectionName, pipelineJson);
+        scenarioContext.setContext("lastAggregationResult", results);
+        log.info("Agent {} aggregation on {}.{} returned {} results", agentName, dbName, collectionName, results.size());
+    }
+
+    @Then("{word} aggregation result should have {int} documents")
+    @SuppressWarnings("unchecked")
+    public void aggregationResultShouldHaveDocuments(String agentName, int expectedCount) {
+        List<String> results = (List<String>) scenarioContext.getContext("lastAggregationResult");
+        assertNotNull(results, "No aggregation result found");
+        assertEquals(results.size(), expectedCount,
+                "Expected " + expectedCount + " aggregation results, but got " + results.size());
+        log.info("Agent {} aggregation returned {} results", agentName, results.size());
+    }
+
+    // --- Sorted Find ---
+
+    @When("{word} finds documents in collection {string} in database {string} matching {string} sorted by {string}")
+    public void findWithSort(String agentName, String collectionName, String dbName, String jsonFilter, String sortJson) {
+        MongoAgent agent = (MongoAgent) agentManager.getOrCreateAgent(agentName);
+        List<String> results = agent.findWithSort(dbName, collectionName, jsonFilter, sortJson);
+        scenarioContext.setContext("lastFindResult", results);
+        log.info("Agent {} found {} sorted documents in {}.{}", agentName, results.size(), dbName, collectionName);
+    }
+
+    @Then("{word} find result should have {int} documents")
+    @SuppressWarnings("unchecked")
+    public void findResultShouldHaveDocuments(String agentName, int expectedCount) {
+        List<String> results = (List<String>) scenarioContext.getContext("lastFindResult");
+        assertNotNull(results, "No find result found");
+        assertEquals(results.size(), expectedCount,
+                "Expected " + expectedCount + " documents, but got " + results.size());
     }
 }

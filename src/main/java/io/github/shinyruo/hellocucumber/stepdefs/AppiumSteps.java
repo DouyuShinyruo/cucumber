@@ -2,6 +2,7 @@ package io.github.shinyruo.hellocucumber.stepdefs;
 
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
 import io.github.shinyruo.hellocucumber.agent.AppiumAgent;
 import io.github.shinyruo.hellocucumber.stepdefs.common.BaseStepDefinition;
 import io.appium.java_client.AppiumDriver;
@@ -13,8 +14,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 
-import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.*;
 
 @Log4j2
 public class AppiumSteps extends BaseStepDefinition {
@@ -22,8 +24,6 @@ public class AppiumSteps extends BaseStepDefinition {
     @Given("{word} has setup a driver for {word}")
     public void setupAppiumDriver(String agentName, String platformName) {
         final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
-        // Note: Driver creation is handled externally based on platformName (ios/android)
-        // This step assumes the driver is injected via dependency injection or external setup
         log.info("Agent {} has setup a driver for platform {}", agentName, platformName);
     }
 
@@ -33,14 +33,85 @@ public class AppiumSteps extends BaseStepDefinition {
         log.info("Agent {} has setup a driver", agentName);
     }
 
-    @Then("{word} guide to app {string}")
-    public void guideToApp(String agentName, String appName) {
-        final String processedAppName = scenarioContext.processString(appName);
+    // --- Element Interaction ---
+
+    @When("{word} taps element located by {locator}")
+    public void tapsElement(String agentName, By locator) {
         final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
-        // AppiumDriver doesn't have a direct "get" method for apps like Selenium
-        // The app is typically launched via capabilities during driver creation
-        // This step is a placeholder for any additional app navigation if needed
-        log.info("Agent {} guide to app {}", agentName, processedAppName);
+        WebElement element = appiumAgent.waitFor(locator, Duration.ofSeconds(10));
+        element.click();
+        log.info("Agent {} tapped element {}", agentName, locator);
+    }
+
+    @When("{word} enters text {string} into element located by {locator}")
+    public void entersText(String agentName, String text, By locator) {
+        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
+        String processedText = scenarioContext.processString(text);
+        WebElement element = appiumAgent.waitFor(locator, Duration.ofSeconds(10));
+        element.clear();
+        element.sendKeys(processedText);
+        log.info("Agent {} entered text into element {}", agentName, locator);
+    }
+
+    @When("{word} clears text in element located by {locator}")
+    public void clearsText(String agentName, By locator) {
+        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
+        WebElement element = appiumAgent.findElement(locator);
+        element.clear();
+        log.info("Agent {} cleared text in element {}", agentName, locator);
+    }
+
+    // --- Scroll Operations ---
+
+    @When("{word} scrolls down")
+    public void scrollDown(String agentName) {
+        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
+        appiumAgent.scrollDown();
+        log.info("Agent {} scrolled down", agentName);
+    }
+
+    @When("{word} scrolls up")
+    public void scrollUp(String agentName) {
+        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
+        appiumAgent.scrollUp();
+        log.info("Agent {} scrolled up", agentName);
+    }
+
+    @When("{word} scrolls down to find element located by {locator}")
+    public void scrollToFindElement(String agentName, By locator) {
+        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
+        appiumAgent.scrollToElement(locator, 5);
+        log.info("Agent {} scrolled down to find element {}", agentName, locator);
+    }
+
+    // --- Multi-element Operations ---
+
+    @When("{word} taps element at index {int} from elements located by {locator}")
+    public void tapsElementAtIndex(String agentName, int index, By locator) {
+        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
+        List<WebElement> elements = appiumAgent.findElements(locator);
+        assertTrue(index < elements.size(), "Element index " + index + " out of bounds, found " + elements.size() + " elements");
+        elements.get(index).click();
+        log.info("Agent {} tapped element at index {} from {}", agentName, index, locator);
+    }
+
+    // --- Keyboard ---
+
+    @When("{word} hides keyboard")
+    public void hidesKeyboard(String agentName) {
+        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
+        appiumAgent.hideKeyboard();
+        log.info("Agent {} hid keyboard", agentName);
+    }
+
+    // --- Wait & Assertion ---
+
+    @Then("{word} waits up to {int} seconds for element located by {locator} to be displayed")
+    public void waitForElementDisplayed(String agentName, int seconds, By locator) {
+        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
+        WebElement element = appiumAgent.waitForDisplayed(locator, Duration.ofSeconds(seconds));
+        log.info("Agent {} waited for element {} to be displayed", agentName, locator);
+        scenarioContext.setContext("lastElement", element);
     }
 
     @Then("{word} element located by {locator} should be displayed")
@@ -60,6 +131,8 @@ public class AppiumSteps extends BaseStepDefinition {
                 "Element text does not contain '" + processedText + "'. Actual: " + element.getText());
         log.info("Agent {} element {} contains text '{}'", agentName, locator, processedText);
     }
+
+    // --- Screenshot & Cleanup ---
 
     @Then("{word} takes a screenshot and save as {string}")
     public void takeScreenshot(String agentName, String filename) {

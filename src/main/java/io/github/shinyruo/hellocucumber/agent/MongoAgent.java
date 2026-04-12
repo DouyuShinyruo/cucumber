@@ -6,6 +6,7 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.result.DeleteResult;
 import com.mongodb.client.result.InsertOneResult;
+import com.mongodb.client.result.UpdateResult;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
 import org.bson.Document;
@@ -99,6 +100,41 @@ public class MongoAgent extends AbstractAgent {
         DeleteResult result = collection.deleteOne(filter);
         log.info("Deleted {} document(s) from {}.{} matching filter: {}", result.getDeletedCount(), dbName, collectionName, jsonFilter);
         return result.getDeletedCount();
+    }
+
+    public long updateOne(String dbName, String collectionName, String jsonFilter, String jsonUpdate) {
+        MongoDatabase database = getDatabase(dbName);
+        MongoCollection<Document> collection = database.getCollection(collectionName);
+        Bson filter = parseFilter(jsonFilter);
+        Bson update = Document.parse(jsonUpdate);
+        UpdateResult result = collection.updateOne(filter, update);
+        log.info("Updated {} document(s) in {}.{} matching filter: {}", result.getModifiedCount(), dbName, collectionName, jsonFilter);
+        return result.getModifiedCount();
+    }
+
+    public List<String> aggregate(String dbName, String collectionName, String pipelineJson) {
+        MongoDatabase database = getDatabase(dbName);
+        MongoCollection<Document> collection = database.getCollection(collectionName);
+        List<? extends Bson> pipeline = Document.parse(pipelineJson).getList("pipeline", Document.class);
+        List<String> results = new ArrayList<>();
+        for (Document doc : collection.aggregate(pipeline)) {
+            results.add(doc.toJson());
+        }
+        log.info("Aggregation on {}.{} returned {} results", dbName, collectionName, results.size());
+        return results;
+    }
+
+    public List<String> findWithSort(String dbName, String collectionName, String jsonFilter, String sortJson) {
+        MongoDatabase database = getDatabase(dbName);
+        MongoCollection<Document> collection = database.getCollection(collectionName);
+        Bson filter = parseFilter(jsonFilter);
+        Bson sort = Document.parse(sortJson);
+        List<String> results = new ArrayList<>();
+        for (Document doc : collection.find(filter).sort(sort)) {
+            results.add(doc.toJson());
+        }
+        log.info("Found {} sorted documents in {}.{} matching filter: {}", results.size(), dbName, collectionName, jsonFilter);
+        return results;
     }
 
     public long countDocuments(String dbName, String collectionName) {
