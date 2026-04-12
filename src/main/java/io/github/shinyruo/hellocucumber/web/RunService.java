@@ -56,6 +56,7 @@ public class RunService {
         String[] args = {
                 "--glue", "io.github.shinyruo.hellocucumber.stepdefs",
                 "--plugin", ResultCollector.class.getName(),
+                "--plugin", "io.qameta.allure.cucumber7jvm.AllureCucumber7Jvm",
                 featurePath + lineFilter
         };
 

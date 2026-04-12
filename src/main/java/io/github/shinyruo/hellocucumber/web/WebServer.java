@@ -10,10 +10,12 @@ import lombok.extern.log4j.Log4j2;
 public class WebServer {
 
     private final FeatureService featureService;
+    private final AllureService allureService;
     private Javalin app;
 
     public WebServer() {
         this.featureService = new FeatureService();
+        this.allureService = new AllureService();
     }
 
     public void start(int port) {
@@ -42,5 +44,8 @@ public class WebServer {
         app.get("/api/run/stream", new RunService()::streamRun);
         app.get("/api/run/status", new RunService()::runStatus);
         app.get("/api/agents", featureService::listAgents);
+        app.get("/api/allure/results", allureService::listResults);
+        app.get("/api/allure/results/{filename}", allureService::getResultFile);
+        app.post("/api/allure/generate", allureService::generateReport);
     }
 }
