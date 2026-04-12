@@ -19,7 +19,7 @@ FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 
 # Copy the jar file from build stage
-COPY --from=builder /build/target/*.jar app.jar
+COPY --from=builder /build/target/cucumber-1.0.0-SNAPSHOT.jar app.jar
 
 # Copy default configuration
 COPY src/main/resources/profiles/local.yml ./config/local.yml
@@ -31,4 +31,4 @@ EXPOSE 7000
 ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
 
 # Run the application
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Dspring.profiles.active=local -Dspring.config.location=/app/config/ -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]

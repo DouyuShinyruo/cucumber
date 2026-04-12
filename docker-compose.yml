@@ -14,14 +14,10 @@ services:
       # Optional: Mount feature files for hot-reload during development
       - ./src/main/resources/features:/app/features:ro
     environment:
-      - SPRING_PROFILES_ACTIVE=local
       - JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
     networks:
       - cucumber-net
     restart: unless-stopped
-    # Optional: Connect to Chrome for Selenium tests
-    depends_on:
-      - chrome
 
   # Chrome standalone for Selenium tests (optional)
   chrome:

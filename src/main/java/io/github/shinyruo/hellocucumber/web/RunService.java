@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.core.cli.Main;
 
 import java.util.Map;
+import java.io.File;
 import io.github.shinyruo.hellocucumber.web.dto.StepResultDto;
 import io.javalin.http.Context;
 import lombok.extern.log4j.Log4j2;
@@ -43,7 +44,9 @@ public class RunService {
             return;
         }
 
-        String featurePath = "src/main/resources/features/" + featureName;
+        // In dev: use file path; in JAR: use classpath resource
+        File devPath = new File("src/main/resources/features/" + featureName);
+        String featurePath = devPath.exists() ? devPath.getAbsolutePath() : featureName;
         String lineFilter = lineParam != null ? ":" + lineParam : "";
 
         ctx.contentType("text/event-stream");

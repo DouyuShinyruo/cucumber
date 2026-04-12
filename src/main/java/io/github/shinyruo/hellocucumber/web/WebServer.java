@@ -47,5 +47,7 @@ public class WebServer {
         app.get("/api/allure/results", allureService::listResults);
         app.get("/api/allure/results/{filename}", allureService::getResultFile);
         app.post("/api/allure/generate", allureService::generateReport);
+        app.get("/api/allure/report", allureService::serveReport);
+        app.get("/api/allure/report/{path}", allureService::serveReport);
     }
 }

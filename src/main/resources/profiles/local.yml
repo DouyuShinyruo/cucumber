@@ -1,4 +1,6 @@
 seleniumDemoUrl: https://www.selenium.dev/selenium/web/web-form.html
+server:
+  port: 7000
 Agents:
   MySeleniumAgent:
     class: io.github.shinyruo.hellocucumber.agent.selenium.SeleniumAgent
@@ -36,3 +38,13 @@ Agents:
   MyKubernetesAgent:
     class: io.github.shinyruo.hellocucumber.agent.KubernetesAgent
     kubeconfig: ""
+  MyMongoAgent:
+    class: io.github.shinyruo.hellocucumber.agent.MongoAgent
+    connectionString: "mongodb://localhost:27017"
+  MyGrpcAgent:
+    class: io.github.shinyruo.hellocucumber.agent.GrpcAgent
+    host: localhost
+    port: 9090
+  MyAppiumAgent:
+    class: io.github.shinyruo.hellocucumber.agent.AppiumAgent
+    platformName: android
