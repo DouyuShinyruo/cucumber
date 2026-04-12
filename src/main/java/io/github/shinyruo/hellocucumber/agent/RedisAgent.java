@@ -44,15 +44,17 @@ public class RedisAgent extends AbstractAgent {
     public void setKey(String key, String value) { this.jedisPooled.set(key, value); }
     public void setKey(String key, String value, SetParams setParams) { this.jedisPooled.set(key, value, setParams); }
     public String getKey(String key) { return this.jedisPooled.get(key); }
-    public void checkIfKeyExists(String key) { this.jedisPooled.exists(key); }
+    public boolean keyExists(String key) { return this.jedisPooled.exists(key); }
     public void pexpireKey(String key, long milliseconds) { this.jedisPooled.pexpire(key, milliseconds); }
     public void expireKey(String key, int seconds) { this.jedisPooled.expire(key, seconds); }
-    public void pttlKey(String key) { this.jedisPooled.pttl(key); }
-    public void ttlKey(String key) { this.jedisPooled.ttl(key); }
+    public long pttlKey(String key) { return this.jedisPooled.pttl(key); }
+    public long ttlKey(String key) { return this.jedisPooled.ttl(key); }
     public void persistKey(String key) { this.jedisPooled.persist(key); }
     public void hdelKey(String key, String... fields) { this.jedisPooled.hdel(key, fields); }
     public void hsetKey(String key, String field, String value) { this.jedisPooled.hset(key, field, value); }
     public void hsetKey(String key, Map<String, String> hash) { this.jedisPooled.hset(key, hash); }
+    public String hgetKey(String key, String field) { return this.jedisPooled.hget(key, field); }
+    public Map<String, String> hgetAllKey(String key) { return this.jedisPooled.hgetAll(key); }
 
     @Override
     public void cleanup() {
