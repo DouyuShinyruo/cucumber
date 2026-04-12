@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cucumber-app
+    ports:
+      - "7000:7000"
+    volumes:
+      # Mount configuration for easy updates without rebuilding
+      - ./src/main/resources/profiles/local.yml:/app/config/local.yml:ro
+      # Optional: Mount feature files for hot-reload during development
+      - ./src/main/resources/features:/app/features:ro
+    environment:
+      - JAVA_OPTS=-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0
+    networks:
+      - cucumber-net
+    restart: unless-stopped
+
+  # Chrome standalone for Selenium tests (optional)
+  chrome:
+    image: selenium/standalone-chrome:latest
+    container_name: cucumber-chrome
+    ports:
+      - "4444:4444"
+    environment:
+      - SE_SCREEN_WIDTH=1920
+      - SE_SCREEN_HEIGHT=1080
+    networks:
+      - cucumber-net
+    restart: unless-stopped
+    profiles:
+      - selenium
+
+networks:
+  cucumber-net:
+    driver: bridge

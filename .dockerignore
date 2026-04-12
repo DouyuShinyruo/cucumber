@@ -1,0 +1,44 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# IDE
+.idea
+.vscode
+.eclipse
+.settings
+.project
+.classpath
+*.iml
+
+# Build
+target/
+*.class
+
+# Claude
+.claude/
+memory/
+
+# Documentation
+docs/
+*.md
+!README.md
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+test-results/
+*.retry
+
+# Temporary files
+*.tmp
+*.swp
+*.swo
+*~

@@ -5,20 +5,19 @@ import lombok.extern.log4j.Log4j2;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Log4j2
 @Singleton
 public class AgentManager {
-    private final Map<String, Agent> agentMap;
+    private final ConcurrentHashMap<String, Agent> agentMap;
 
     private final PropertiesHandler propertiesHandler;
 
     @Inject
     private AgentManager(PropertiesHandler propertiesHandler) {
-        this.agentMap = new HashMap<>();
+        this.agentMap = new ConcurrentHashMap<>();
         this.propertiesHandler = propertiesHandler;
     }
 
@@ -39,6 +38,13 @@ public class AgentManager {
     }
 
     public void cleanup() {
+        agentMap.forEach((name, agent) -> {
+            try {
+                agent.cleanup();
+            } catch (Exception e) {
+                log.error("Error during cleanup of agent: {}", name, e);
+            }
+        });
         agentMap.clear();
     }
 }

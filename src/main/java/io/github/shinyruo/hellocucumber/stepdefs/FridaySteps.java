@@ -1,7 +1,6 @@
 package io.github.shinyruo.hellocucumber.stepdefs;
 
 import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.github.shinyruo.hellocucumber.stepdefs.common.BaseStepDefinition;
 import lombok.extern.log4j.Log4j2;

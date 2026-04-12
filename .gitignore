@@ -27,3 +27,9 @@ test-output/
 
 # Temporary files
 *.tmp
+
+# Claude Code
+.claude/
+
+# Audit reports
+docs/

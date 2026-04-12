@@ -2,14 +2,20 @@ package io.github.shinyruo.hellocucumber;
 
 import com.google.inject.Guice;
 import io.github.shinyruo.hellocucumber.fw.GuiceModule;
-import io.github.shinyruo.hellocucumber.fw.RunCucumberTest;
-import org.testng.TestNG;
+import io.github.shinyruo.hellocucumber.fw.PropertiesHandler;
+import io.github.shinyruo.hellocucumber.web.WebServer;
+import lombok.extern.log4j.Log4j2;
 
+@Log4j2
 public class Application {
     public static void main(String[] args) {
-        Guice.createInjector(new GuiceModule());
-        TestNG testng = new TestNG();
-        testng.setTestClasses(new Class[]{RunCucumberTest.class});
-        testng.run();
+        var injector = Guice.createInjector(new GuiceModule());
+        PropertiesHandler propertiesHandler = injector.getInstance(PropertiesHandler.class);
+        int port = Integer.parseInt(System.getProperty("server.port",
+                propertiesHandler.getProperties().getProperty("server.port", "7000")));
+        log.info("Starting server on port: {}", port);
+        WebServer webServer = new WebServer();
+        webServer.start(port);
+        webServer.registerRoutes();
     }
 }

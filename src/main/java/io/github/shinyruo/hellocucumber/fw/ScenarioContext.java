@@ -1,8 +1,7 @@
 package io.github.shinyruo.hellocucumber.fw;
 
 import com.google.inject.Singleton;
-import com.google.inject.servlet.RequestScoped;
-import com.google.inject.servlet.SessionScoped;
+
 import jakarta.inject.Inject;
 
 import java.util.HashMap;
@@ -25,7 +24,8 @@ public class ScenarioContext {
         return switch (input.charAt(0)) {
             case '@' -> {
                 String variableName = input.substring(1);
-                yield scenarioContextMap.get(variableName).toString();
+                Object value = scenarioContextMap.get(variableName);
+                yield value != null ? value.toString() : null;
             }
             case '$' -> {
                 String propertyName = input.substring(1);
@@ -37,6 +37,10 @@ public class ScenarioContext {
 
     public void setContext(String key, Object value) {
         scenarioContextMap.put(key, value);
+    }
+
+    public Object getContext(String key) {
+        return scenarioContextMap.get(key);
     }
 
     public void cleanup() {

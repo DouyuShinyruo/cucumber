@@ -6,4 +6,6 @@ public interface Agent {
     String getAgentName();
 
     Properties getProperties();
+
+    default void cleanup() {}
 }
