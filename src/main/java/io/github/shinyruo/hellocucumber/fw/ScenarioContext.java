@@ -38,6 +38,10 @@ public class ScenarioContext {
         scenarioContextMap.put(key, value);
     }
 
+    public Object getContext(String key) {
+        return scenarioContextMap.get(key);
+    }
+
     public void cleanup() {
         scenarioContextMap.clear();
     }
