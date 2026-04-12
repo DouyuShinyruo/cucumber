@@ -6,12 +6,35 @@ let selectedFeature = null;
 let selectedScenario = null;
 let selectedAgent = null;
 let currentEventSource = null;
+let isRunning = false;
 
 // --- Init ---
 document.addEventListener('DOMContentLoaded', () => {
     loadFeatures();
     loadAgents();
+    pollStatus();
 });
+
+// --- Status ---
+function updateStatus(running) {
+    isRunning = running;
+    const el = document.getElementById('status');
+    if (running) {
+        el.textContent = '● Running';
+        el.style.color = '#e94560';
+    } else {
+        el.textContent = '● Idle';
+        el.style.color = '#53d8a8';
+    }
+}
+
+function pollStatus() {
+    fetch(`${API}/api/run/status`)
+        .then(r => r.json())
+        .then(d => updateStatus(d.running))
+        .catch(() => {})
+        .finally(() => setTimeout(pollStatus, 3000));
+}
 
 // --- API calls ---
 async function loadFeatures() {
@@ -30,6 +53,7 @@ async function loadFeatures() {
 
 async function loadAgents() {
     const el = document.getElementById('agent-list');
+    el.innerHTML = '<div class="loading">Loading agents</div>';
     try {
         const res = await fetch(`${API}/api/agents`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -37,17 +61,20 @@ async function loadAgents() {
         agents = data.agents || [];
         renderAgentList();
     } catch (e) {
-        el.innerHTML = '<div style="color:#555;font-size:11px;padding:4px 12px">Failed to load agents</div>';
+        el.innerHTML = `<div class="empty">Failed to load agents</div><div style="text-align:center"><button class="retry-btn" onclick="loadAgents()">Retry</button></div>`;
     }
 }
 
 function renderAgentList() {
     const el = document.getElementById('agent-list');
     el.innerHTML = agents.map(a => `
-        <div class="agent-item ${selectedAgent === a.name ? 'active' : ''}" onclick="selectAgent('${a.name}')">
+        <div class="agent-item ${selectedAgent === a.name ? 'active' : ''}" data-name="${escapeHtml(a.name)}">
             <div class="name">${escapeHtml(a.name)}</div>
         </div>
     `).join('');
+    el.querySelectorAll('.agent-item').forEach(item => {
+        item.addEventListener('click', () => selectAgent(item.dataset.name));
+    });
 }
 
 function selectAgent(name) {
@@ -73,10 +100,13 @@ function renderAgentDetail(agent) {
 
     const props = agent.properties || {};
     const keys = Object.keys(props);
+    const sensitiveKeys = ['password', 'secret', 'token', 'apikey', 'api_key', 'accesstoken', 'access_token'];
     if (keys.length > 0) {
         html += '<div class="agent-detail-props">';
         keys.forEach(k => {
-            html += `<div class="prop-row"><span class="prop-key">${escapeHtml(k)}</span><span class="prop-val">${escapeHtml(props[k])}</span></div>`;
+            const isSensitive = sensitiveKeys.some(sk => k.toLowerCase().includes(sk));
+            const displayVal = isSensitive ? '••••••' : escapeHtml(props[k]);
+            html += `<div class="prop-row"><span class="prop-key">${escapeHtml(k)}</span><span class="prop-val">${displayVal}</span></div>`;
         });
         html += '</div>';
     } else {
@@ -91,11 +121,14 @@ function renderAgentDetail(agent) {
 function renderFeatureList() {
     const el = document.getElementById('feature-list');
     el.innerHTML = features.map(f => `
-        <div class="feature-item ${selectedFeature === f.uri ? 'active' : ''}" onclick="selectFeature('${f.uri}')">
+        <div class="feature-item ${selectedFeature === f.uri ? 'active' : ''}" data-uri="${escapeHtml(f.uri)}">
             <div class="name">${escapeHtml(f.name)}</div>
             <div class="count">${f.scenarios.length} scenario${f.scenarios.length !== 1 ? 's' : ''}</div>
         </div>
     `).join('');
+    el.querySelectorAll('.feature-item').forEach(item => {
+        item.addEventListener('click', () => selectFeature(item.dataset.uri));
+    });
 }
 
 function selectFeature(uri) {
@@ -129,8 +162,11 @@ function renderScenarioDetail(feature) {
 
     html += `
         <div class="actions">
-            <button class="btn-run" id="btn-run" onclick="runScenario()" ${selectedScenario === null ? 'disabled' : ''}>
-                ${selectedScenario !== null ? '\u25B6 Run' : 'Select a scenario'}
+            <button class="btn-run" id="btn-run-all" onclick="runAllScenarios()" ${selectedFeature === null ? 'disabled' : ''}>
+                \u25B6 Run All (${feature.scenarios.length})
+            </button>
+            <button class="btn-run" id="btn-run" onclick="runScenario()" ${selectedScenario === null ? 'disabled' : ''} style="margin-top:6px;background:#0f3460">
+                ${selectedScenario !== null ? '\u25B6 Run Selected' : 'Select a scenario'}
             </button>
         </div>
     `;
@@ -177,6 +213,83 @@ function highlightGherkin(line) {
 }
 
 // --- Run ---
+async function runAllScenarios() {
+    if (selectedFeature === null) return;
+
+    const feature = features.find(f => f.uri === selectedFeature);
+    if (!feature) return;
+
+    if (currentEventSource) {
+        currentEventSource.close();
+        currentEventSource = null;
+    }
+
+    const btn = document.getElementById('btn-run-all');
+    const btnRun = document.getElementById('btn-run');
+    if (btn) { btn.disabled = true; btn.textContent = 'Running...'; }
+    if (btnRun) { btnRun.disabled = true; }
+
+    const resultsEl = document.getElementById('results');
+    resultsEl.innerHTML = `
+        <div class="scenario-result-header">All Scenarios - ${escapeHtml(feature.name)}</div>
+        <div class="result-item"><span class="status-icon pending">&#9711;</span> <span class="text">Waiting...</span></div>
+    `;
+
+    try {
+        const statusRes = await fetch(`${API}/api/run/status`);
+        const statusData = await statusRes.json();
+        if (statusData.running) {
+            resultsEl.innerHTML += `<div class="error-block connection">A test is already running</div>`;
+            if (btn) { btn.disabled = false; btn.textContent = `\u25B6 Run All (${feature.scenarios.length})`; }
+            if (btnRun) { btnRun.disabled = selectedScenario === null; }
+            return;
+        }
+    } catch (e) {}
+
+    const url = `${API}/api/run/stream?feature=${encodeURIComponent(selectedFeature)}`;
+    const eventSource = new EventSource(url);
+    currentEventSource = eventSource;
+    updateStatus(true);
+
+    eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'RUN_START') {
+            resultsEl.innerHTML = `<div class="scenario-result-header">All Scenarios - ${escapeHtml(feature.name)}</div><div class="result-item"><span class="status-icon pending">&#9711;</span> <span class="text">Executing...</span></div>`;
+        } else if (data.type === 'SCENARIO_START') {
+            resultsEl.innerHTML += `<div class="scenario-result-header">${escapeHtml(data.name)}</div>`;
+        } else if (data.type === 'STEP') {
+            addStepResult(resultsEl, data);
+        } else if (data.type === 'SCENARIO_END') {
+            const headers = resultsEl.querySelectorAll('.scenario-result-header');
+            const header = headers[headers.length - 1];
+            if (header && header !== headers[0]) {
+                header.classList.toggle('passed', data.status === 'PASSED');
+                header.textContent = `${header.textContent} - ${data.status} (${data.duration}ms)`;
+            }
+        } else if (data.type === 'DONE') {
+            closeRunAll(btn, btnRun);
+        } else if (data.type === 'ERROR') {
+            resultsEl.innerHTML += `<div class="error-block">${escapeHtml(data.error)}</div>`;
+            closeRunAll(btn, btnRun);
+        }
+    };
+
+    eventSource.onerror = () => {
+        resultsEl.innerHTML += '<div class="error-block connection">Connection lost — server may have crashed</div>';
+        closeRunAll(btn, btnRun);
+    };
+}
+
+function closeRunAll(btn, btnRun) {
+    if (currentEventSource) {
+        currentEventSource.close();
+        currentEventSource = null;
+    }
+    updateStatus(false);
+    if (btn) { btn.disabled = false; btn.textContent = `\u25B6 Run All (${features.find(f => f.uri === selectedFeature)?.scenarios.length || 0})`; }
+    if (btnRun) { btnRun.disabled = selectedScenario === null; }
+}
+
 async function runScenario() {
     if (selectedFeature === null || selectedScenario === null) return;
 
@@ -218,6 +331,7 @@ async function runScenario() {
     const url = `${API}/api/run/stream?feature=${encodeURIComponent(selectedFeature)}&line=${scenario.line}`;
     const eventSource = new EventSource(url);
     currentEventSource = eventSource;
+    updateStatus(true);
 
     eventSource.onmessage = (event) => {
         const data = JSON.parse(event.data);
@@ -254,6 +368,7 @@ function closeRun(btn) {
         currentEventSource.close();
         currentEventSource = null;
     }
+    updateStatus(false);
     btn.disabled = false;
     btn.textContent = '\u25B6 Run';
 }
@@ -279,4 +394,19 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+// --- Allure ---
+async function openAllureReport() {
+    try {
+        const res = await fetch(`${API}/api/allure/report`);
+        if (!res.ok) {
+            const text = await res.text();
+            alert(text || 'Allure report not available. Run tests and generate the report first.');
+            return;
+        }
+        window.open('/api/allure/report', '_blank');
+    } catch (e) {
+        alert('Failed to check Allure report status: ' + e.message);
+    }
 }
