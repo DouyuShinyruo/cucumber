@@ -177,4 +177,27 @@ public class CommonSteps extends BaseStepDefinition {
             throw new RuntimeException("Failed to parse JSON: " + e.getMessage(), e);
         }
     }
+
+    // --- Time Operations ---
+
+    @When("I get current timestamp and store as variable {string}")
+    public void getCurrentTimestamp(String varName) {
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        scenarioContext.setContext(varName, timestamp);
+        log.info("Stored current timestamp '{}' as variable '{}'", timestamp, varName);
+    }
+
+    @When("I add {int} days to variable {string} and store as {string}")
+    public void addDaysToVariable(int days, String sourceVar, String targetVar) {
+        Object sourceValue = scenarioContext.getContext(sourceVar);
+        assertNotNull(sourceValue, "Variable '" + sourceVar + "' not found");
+        try {
+            long ts = Long.parseLong(sourceValue.toString());
+            long newTs = ts + (days * 24L * 60 * 60 * 1000);
+            scenarioContext.setContext(targetVar, String.valueOf(newTs));
+            log.info("Added {} days to '{}', stored '{}' as '{}'", days, sourceVar, newTs, targetVar);
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("Variable '" + sourceVar + "' value '" + sourceValue + "' is not a valid timestamp");
+        }
+    }
 }

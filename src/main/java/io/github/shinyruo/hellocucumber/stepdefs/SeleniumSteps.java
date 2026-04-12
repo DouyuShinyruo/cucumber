@@ -233,4 +233,29 @@ public class SeleniumSteps extends BaseStepDefinition {
                 "Element value expected '" + processedValue + "' but was '" + actualValue + "'");
         log.info("Agent {} element {} has value '{}'", agentName, locator, processedValue);
     }
+
+    // --- Cookie Operations ---
+
+    @Then("{word} should have cookie named {string}")
+    public void shouldHaveCookie(String agentName, String cookieName) {
+        final SeleniumAgent seleniumAgent = (SeleniumAgent) agentManager.getOrCreateAgent(agentName);
+        Cookie cookie = seleniumAgent.getDriver().manage().getCookieNamed(cookieName);
+        assertNotNull(cookie, "Cookie '" + cookieName + "' not found");
+        log.info("Agent {} has cookie '{}'", agentName, cookieName);
+    }
+
+    @When("{word} adds cookie {string} with value {string}")
+    public void addCookie(String agentName, String name, String value) {
+        final SeleniumAgent seleniumAgent = (SeleniumAgent) agentManager.getOrCreateAgent(agentName);
+        Cookie cookie = new Cookie.Builder(name, value).build();
+        seleniumAgent.getDriver().manage().addCookie(cookie);
+        log.info("Agent {} added cookie '{}'", agentName, name);
+    }
+
+    @When("{word} deletes cookie named {string}")
+    public void deleteCookie(String agentName, String cookieName) {
+        final SeleniumAgent seleniumAgent = (SeleniumAgent) agentManager.getOrCreateAgent(agentName);
+        seleniumAgent.getDriver().manage().deleteCookieNamed(cookieName);
+        log.info("Agent {} deleted cookie '{}'", agentName, cookieName);
+    }
 }
