@@ -24,7 +24,8 @@ public class ScenarioContext {
         return switch (input.charAt(0)) {
             case '@' -> {
                 String variableName = input.substring(1);
-                yield scenarioContextMap.get(variableName).toString();
+                Object value = scenarioContextMap.get(variableName);
+                yield value != null ? value.toString() : null;
             }
             case '$' -> {
                 String propertyName = input.substring(1);

@@ -114,24 +114,6 @@ public class AppiumSteps extends BaseStepDefinition {
         scenarioContext.setContext("lastElement", element);
     }
 
-    @Then("{word} element located by {locator} should be displayed")
-    public void elementShouldBeDisplayed(String agentName, By locator) {
-        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
-        WebElement element = appiumAgent.findElement(locator);
-        assertTrue(element.isDisplayed(), "Element is not displayed: " + locator);
-        log.info("Agent {} element {} is displayed", agentName, locator);
-    }
-
-    @Then("{word} element located by {locator} should contain text {string}")
-    public void elementShouldContainText(String agentName, By locator, String expectedText) {
-        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
-        String processedText = scenarioContext.processString(expectedText);
-        WebElement element = appiumAgent.findElement(locator);
-        assertTrue(element.getText().contains(processedText),
-                "Element text does not contain '" + processedText + "'. Actual: " + element.getText());
-        log.info("Agent {} element {} contains text '{}'", agentName, locator, processedText);
-    }
-
     // --- Screenshot & Cleanup ---
 
     @Then("{word} takes a screenshot and save as {string}")
@@ -148,12 +130,5 @@ public class AppiumSteps extends BaseStepDefinition {
             log.error("Failed to save screenshot for agent {}", agentName, e);
             throw new RuntimeException("Failed to save screenshot: " + e.getMessage(), e);
         }
-    }
-
-    @Then("{word} was quit")
-    public void quitDriver(String agentName) {
-        final AppiumAgent appiumAgent = (AppiumAgent) agentManager.getOrCreateAgent(agentName);
-        appiumAgent.quitDriver();
-        log.info("Agent {} was quit", agentName);
     }
 }
