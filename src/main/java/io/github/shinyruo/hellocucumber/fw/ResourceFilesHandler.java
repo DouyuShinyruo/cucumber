@@ -5,6 +5,7 @@ import lombok.extern.log4j.Log4j2;
 
 import java.io.File;
 import java.net.URL;
+import java.nio.file.Path;
 import java.util.Objects;
 
 @Log4j2
@@ -23,5 +24,13 @@ public class ResourceFilesHandler {
 
     public static File getProfilesFile(String profile) {
         return new File(getProfilesPath().getFile(), profile + PROFILE_SUFFIX);
+    }
+
+    public static Path getProfilesDirPath() {
+        try {
+            return Path.of(getProfilesPath().toURI());
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

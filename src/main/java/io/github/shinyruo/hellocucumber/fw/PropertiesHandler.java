@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.function.Consumer;
 
 import jakarta.inject.Singleton;
 
@@ -26,13 +27,29 @@ public class PropertiesHandler {
     private final Properties properties = new Properties();
     @Getter
     private final String profile;
-    private final Map<String, Object> yamlMap;
+    @Getter
+    private Map<String, Object> yamlMap;
+    private final List<Consumer<String>> reloadListeners = new ArrayList<>();
 
     @Inject
     private PropertiesHandler() {
         this.profile = System.getProperty(SYSPROP_PROFILE, PROFILE_LOCAL);
-        this.yamlMap = yamlFileAsMap(ResourceFilesHandler.getProfilesFile(profile));
-        this.properties.putAll(yamlFileToFlattenedMap(ResourceFilesHandler.getProfilesFile(profile)));
+        File profileFile = ResourceFilesHandler.getProfilesFile(profile);
+        this.yamlMap = yamlFileAsMap(profileFile);
+        this.properties.putAll(yamlFileToFlattenedMap(profileFile));
+    }
+
+    public void addReloadListener(Consumer<String> listener) {
+        reloadListeners.add(listener);
+    }
+
+    public synchronized void reload() {
+        File profileFile = ResourceFilesHandler.getProfilesFile(profile);
+        this.yamlMap = yamlFileAsMap(profileFile);
+        this.properties.clear();
+        this.properties.putAll(yamlFileToFlattenedMap(profileFile));
+        log.info("Configuration reloaded for profile: {}", profile);
+        reloadListeners.forEach(listener -> listener.accept(profile));
     }
 
     public String getAgentClassName(String agentName) {

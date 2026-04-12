@@ -6,18 +6,17 @@ import jakarta.inject.Inject;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Properties;
 
 @Singleton
 public class ScenarioContext {
 
     private final Map<String, Object> scenarioContextMap;
-    private final Properties properties;
+    private final PropertiesHandler propertiesHandler;
 
     @Inject
     private ScenarioContext(PropertiesHandler propertiesHandler) {
         this.scenarioContextMap = new HashMap<>();
-        this.properties = propertiesHandler.getProperties();
+        this.propertiesHandler = propertiesHandler;
     }
 
     public String processString(String input) {
@@ -29,7 +28,7 @@ public class ScenarioContext {
             }
             case '$' -> {
                 String propertyName = input.substring(1);
-                yield properties.getProperty(propertyName);
+                yield propertiesHandler.getProperties().getProperty(propertyName);
             }
             default -> input;
         };

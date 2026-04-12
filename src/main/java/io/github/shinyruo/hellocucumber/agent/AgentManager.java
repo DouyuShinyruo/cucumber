@@ -19,6 +19,10 @@ public class AgentManager {
     private AgentManager(PropertiesHandler propertiesHandler) {
         this.agentMap = new ConcurrentHashMap<>();
         this.propertiesHandler = propertiesHandler;
+        propertiesHandler.addReloadListener(profile -> {
+            log.info("Configuration reloaded, rebuilding all agents for profile: {}", profile);
+            cleanup();
+        });
     }
 
     public Agent getOrCreateAgent(String agentName) {
