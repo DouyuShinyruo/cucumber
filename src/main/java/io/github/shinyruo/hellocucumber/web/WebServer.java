@@ -44,6 +44,8 @@ public class WebServer {
         app.get("/api/run/stream", new RunService()::streamRun);
         app.get("/api/run/status", new RunService()::runStatus);
         app.get("/api/agents", featureService::listAgents);
+        app.get("/api/results/history", allureService::listHistory);
+        app.get("/api/results/{uuid}", allureService::getTestDetail);
         app.get("/api/allure/results", allureService::listResults);
         app.get("/api/allure/results/{filename}", allureService::getResultFile);
         app.post("/api/allure/generate", allureService::generateReport);

@@ -7,6 +7,9 @@ let selectedScenario = null;
 let selectedAgent = null;
 let currentEventSource = null;
 let isRunning = false;
+let resultMode = 'live'; // 'live' or 'history'
+let historyData = [];
+let historyFilterFailed = false;
 
 // --- Init ---
 document.addEventListener('DOMContentLoaded', () => {
@@ -216,6 +219,9 @@ function highlightGherkin(line) {
 async function runAllScenarios() {
     if (selectedFeature === null) return;
 
+    // Auto-switch to live mode
+    if (resultMode !== 'live') switchMode('live');
+
     const feature = features.find(f => f.uri === selectedFeature);
     if (!feature) return;
 
@@ -292,6 +298,9 @@ function closeRunAll(btn, btnRun) {
 
 async function runScenario() {
     if (selectedFeature === null || selectedScenario === null) return;
+
+    // Auto-switch to live mode
+    if (resultMode !== 'live') switchMode('live');
 
     const feature = features.find(f => f.uri === selectedFeature);
     if (!feature) return;
@@ -394,6 +403,201 @@ function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+}
+
+// --- History Mode ---
+
+function switchMode(mode) {
+    resultMode = mode;
+    document.getElementById('tab-live').classList.toggle('active', mode === 'live');
+    document.getElementById('tab-history').classList.toggle('active', mode === 'history');
+
+    const resultsEl = document.getElementById('results');
+    if (mode === 'history') {
+        loadHistory();
+    } else {
+        resultsEl.innerHTML = '<div class="empty">Select a scenario and click Run</div>';
+    }
+}
+
+function formatTime(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(today - 86400000);
+    const fileDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+    const time = d.toTimeString().substring(0, 5);
+
+    if (fileDate.getTime() === today.getTime()) return time;
+    if (fileDate.getTime() === yesterday.getTime()) return '\u6628\u5929 ' + time;
+    return `${d.getMonth() + 1}\u6708${d.getDate()}\u65e5 ${time}`;
+}
+
+function groupByDate(items) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const yesterday = today - 86400000;
+
+    const groups = { today: [], yesterday: [], earlier: [] };
+    items.forEach(item => {
+        const dayStart = new Date(item.start);
+        dayStart.setHours(0, 0, 0, 0);
+        if (dayStart.getTime() >= today) groups.today.push(item);
+        else if (dayStart.getTime() >= yesterday) groups.yesterday.push(item);
+        else groups.earlier.push(item);
+    });
+    return groups;
+}
+
+async function loadHistory() {
+    const resultsEl = document.getElementById('results');
+    resultsEl.innerHTML = '<div class="loading">Loading history</div>';
+
+    try {
+        const res = await fetch(`${API}/api/results/history?limit=100`);
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            resultsEl.innerHTML = `<div class="error-block">${escapeHtml(err.error || 'Failed to load history')}</div>`;
+            return;
+        }
+        const data = await res.json();
+        historyData = data.data || [];
+        renderHistoryList();
+    } catch (e) {
+        resultsEl.innerHTML = '<div class="error-block connection">Failed to load history</div>';
+    }
+}
+
+function renderHistoryList() {
+    const resultsEl = document.getElementById('results');
+    let filtered = historyFilterFailed
+        ? historyData.filter(h => h.status === 'failed' || h.status === 'broken')
+        : historyData;
+
+    if (filtered.length === 0) {
+        resultsEl.innerHTML = `<div class="empty">${historyFilterFailed ? 'No failed tests found' : 'No history yet'}</div>`;
+        return;
+    }
+
+    const groups = groupByDate(filtered);
+    let html = '<div class="history-filters">';
+    html += `<span class="history-filter-btn ${historyFilterFailed ? 'active' : ''}" onclick="toggleFailedFilter()">${historyFilterFailed ? '\u2713 ' : ''}Failed only</span>`;
+    html += '</div>';
+
+    if (groups.today.length > 0) {
+        html += '<div class="history-group-label">Today</div>';
+        groups.today.forEach(item => html += renderHistoryItem(item));
+    }
+    if (groups.yesterday.length > 0) {
+        html += '<div class="history-group-label">Yesterday</div>';
+        groups.yesterday.forEach(item => html += renderHistoryItem(item));
+    }
+    if (groups.earlier.length > 0) {
+        html += '<div class="history-group-label">Earlier</div>';
+        groups.earlier.forEach(item => html += renderHistoryItem(item));
+    }
+
+    resultsEl.innerHTML = html;
+}
+
+function renderHistoryItem(item) {
+    const statusClass = (item.status || '').toLowerCase();
+    const icon = statusClass === 'passed' ? '\u2713' : statusClass === 'failed' || statusClass === 'broken' ? '\u2717' : '\u25CB';
+    return `<div class="history-item" onclick="showHistoryDetail('${item.uuid}')">
+        <span class="hi-status ${statusClass}">${icon}</span>
+        <div class="hi-info">
+            <div class="hi-name">${escapeHtml(item.name)}</div>
+            <div class="hi-meta">${escapeHtml(item.feature || '')} \u00B7 ${formatTime(item.start)}</div>
+        </div>
+        <span class="hi-duration">${item.duration >= 1000 ? (item.duration / 1000).toFixed(1) + 's' : item.duration + 'ms'}</span>
+    </div>`;
+}
+
+function toggleFailedFilter() {
+    historyFilterFailed = !historyFilterFailed;
+    renderHistoryList();
+}
+
+async function showHistoryDetail(uuid) {
+    const resultsEl = document.getElementById('results');
+    resultsEl.innerHTML = '<div class="loading">Loading detail</div>';
+
+    try {
+        const res = await fetch(`${API}/api/results/${uuid}`);
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            resultsEl.innerHTML = `<div class="error-block">${escapeHtml(err.error || 'Not found')}</div>`;
+            return;
+        }
+        const data = await res.json();
+        renderHistoryDetail(data, uuid);
+    } catch (e) {
+        resultsEl.innerHTML = '<div class="error-block connection">Failed to load detail</div>';
+    }
+}
+
+function renderHistoryDetail(data, uuid) {
+    const resultsEl = document.getElementById('results');
+    const name = data.name || 'Unknown';
+    const status = (data.status || '').toUpperCase();
+    const start = data.start ? formatTime(data.start) : '';
+    const duration = data.stop && data.start ? (data.stop - data.start) : 0;
+    const durationStr = duration >= 1000 ? (duration / 1000).toFixed(1) + 's' : duration + 'ms';
+    const statusClass = (data.status || '').toLowerCase();
+
+    let html = '<div class="breadcrumb"><a onclick="loadHistory()">History</a> &rsaquo; <span>' + escapeHtml(name) + '</span></div>';
+
+    html += '<div class="detail-header">';
+    html += '<div class="detail-header-info">';
+    html += '<div class="detail-header-name">' + escapeHtml(name) + '</div>';
+    html += '<div class="detail-header-meta"><span class="status-' + statusClass + '">' + status + '</span> \u00B7 ' + durationStr + ' \u00B7 ' + start + '</div>';
+    html += '</div>';
+    html += '<div class="detail-actions">';
+    html += '<button class="btn-sm" onclick="rerunFromHistory()">&8635; Rerun</button>';
+    html += '</div>';
+    html += '</div>';
+
+    // Render steps recursively
+    if (data.steps && data.steps.length > 0) {
+        html += renderAllureSteps(data.steps);
+    }
+
+    if (data.statusDetails && data.statusDetails.message) {
+        html += '<div class="error-block">' + escapeHtml(data.statusDetails.message) + '</div>';
+    }
+
+    resultsEl.innerHTML = html;
+}
+
+function renderAllureSteps(steps, indent) {
+    indent = indent || 0;
+    let html = '';
+    steps.forEach(step => {
+        const status = (step.status || '').toLowerCase();
+        const icon = status === 'passed' ? '\u2713' : status === 'failed' || status === 'broken' ? '\u2717' : '\u25CB';
+        const duration = step.stop && step.start ? step.stop - step.start : 0;
+        const durationStr = duration >= 1000 ? (duration / 1000).toFixed(1) + 's' : duration > 0 ? duration + 'ms' : '';
+        html += `<div class="result-item" style="padding-left:${12 + indent * 20}px">`;
+        html += `<span class="status-icon ${status}">${icon}</span>`;
+        html += `<span class="text">${escapeHtml(step.name || '')}</span>`;
+        if (durationStr) html += `<span class="duration">${durationStr}</span>`;
+        html += '</div>';
+        if (step.statusDetails && step.statusDetails.message) {
+            html += `<div style="padding-left:${12 + indent * 20}px"><div class="error-block">${escapeHtml(step.statusDetails.message)}</div></div>`;
+        }
+        if (step.steps && step.steps.length > 0) {
+            html += renderAllureSteps(step.steps, indent + 1);
+        }
+    });
+    return html;
+}
+
+function rerunFromHistory() {
+    switchMode('live');
+    if (selectedFeature !== null && selectedScenario !== null) {
+        runScenario();
+    }
 }
 
 // --- Allure ---
